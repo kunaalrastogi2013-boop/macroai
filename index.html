@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MacroAI — Smart Nutrition Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #07080a; --bg2: #0d0f12;
+  --surface: #13151a; --surface2: #1a1d24; --surface3: #20242e;
+  --border: rgba(255,255,255,0.06); --border2: rgba(255,255,255,0.10); --border3: rgba(255,255,255,0.16);
+  --text: #eef0f4; --text2: #8b909e; --text3: #555a68;
+  --lime: #d4f74e; --lime-dim: rgba(212,247,78,0.08); --lime-glow: rgba(212,247,78,0.18);
+  --protein: #5eb8ff; --carbs: #ffb347; --fat: #ff6b9d; --fiber: #a78bfa;
+  --r: 12px; --r-lg: 18px; --r-xl: 24px;
+}
+html { scroll-behavior: smooth; }
+body { font-family: 'Cabinet Grotesk', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+.blob { position: fixed; border-radius: 50%; filter: blur(130px); pointer-events: none; z-index: 0; }
+.blob1 { width: 600px; height: 600px; background: rgba(212,247,78,0.035); top: -200px; right: -150px; }
+.blob2 { width: 500px; height: 500px; background: rgba(94,184,255,0.03); bottom: -100px; left: -150px; }
+
+header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px; height: 62px;
+  background: rgba(7,8,10,0.88); backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+}
+.logo { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; display: flex; align-items: center; gap: 9px; }
+.logo-icon { width: 30px; height: 30px; background: var(--lime); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.logo span { color: var(--lime); }
+nav { display: flex; gap: 2px; }
+.nav-btn { background: none; border: none; cursor: pointer; font-family: 'Cabinet Grotesk', sans-serif; font-size: 13px; font-weight: 600; color: var(--text3); padding: 7px 16px; border-radius: 8px; transition: all 0.18s; }
+.nav-btn:hover { color: var(--text2); background: var(--surface); }
+.nav-btn.active { color: var(--text); background: var(--surface2); }
+.hdate { font-family: 'Instrument Mono', monospace; font-size: 11px; color: var(--text3); letter-spacing: 0.5px; }
+
+main { position: relative; z-index: 1; max-width: 1060px; margin: 0 auto; padding: 36px 32px 80px; }
+.page { display: none; animation: fadeUp 0.28s ease both; }
+.page.active { display: block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* TODAY */
+.today-hero { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-xl); padding: 32px; margin-bottom: 20px; position: relative; overflow: hidden; }
+.today-hero::after { content:''; position:absolute; top:-80px; right:-80px; width:280px; height:280px; background:radial-gradient(circle, rgba(212,247,78,0.06) 0%, transparent 68%); pointer-events:none; }
+.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.hero-left h1 { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+.cal-display { display: flex; align-items: baseline; gap: 8px; }
+.cal-num { font-family: 'Instrument Mono', monospace; font-size: 68px; font-weight: 500; color: var(--lime); line-height: 1; }
+.cal-unit { font-size: 17px; color: var(--text3); font-weight: 500; }
+.cal-sub { font-size: 13px; color: var(--text2); margin-top: 8px; }
+.cal-sub strong { color: var(--text); }
+.ring-wrap { flex-shrink: 0; position: relative; width: 114px; height: 114px; }
+.ring-wrap svg { width: 114px; height: 114px; transform: rotate(-90deg); }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-pct { font-family: 'Instrument Mono', monospace; font-size: 21px; font-weight: 500; color: var(--lime); }
+.ring-lbl { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text3); margin-top: 2px; }
+.macro-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 30px; }
+.mbar-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.mbar-name { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.mbar-vals { font-family: 'Instrument Mono', monospace; font-size: 12px; color: var(--text2); }
+.mbar-track { height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.mbar-fill { height: 100%; border-radius: 3px; transition: width 0.75s cubic-bezier(.4,0,.2,1); }
+.stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px 16px; transition: border-color 0.2s, transform 0.18s; }
+.stat-card:hover { border-color: var(--border3); transform: translateY(-2px); }
+.stat-dot { width: 8px; height: 8px; border-radius: 50%; margin-bottom: 10px; }
+.stat-val { font-family: 'Instrument Mono', monospace; font-size: 26px; font-weight: 500; line-height: 1; }
+.stat-label { font-size: 10px; color: var(--text3); margin-top: 5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.sec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sec-title { font-size: 10px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--text3); }
+.link-btn { background: none; border: none; color: var(--lime); font-family: 'Cabinet Grotesk', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
+.log-items { display: flex; flex-direction: column; gap: 8px; }
+.log-item { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 18px; transition: border-color 0.18s; }
+.log-item:hover { border-color: var(--border2); }
+.log-item-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; margin-right: 14px; }
+.log-item-info { flex: 1; min-width: 0; }
+.log-item-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-item-macros { font-size: 12px; color: var(--text3); margin-top: 2px; font-family: 'Instrument Mono', monospace; }
+.log-item-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.log-item-cal { font-family: 'Instrument Mono', monospace; font-size: 16px; font-weight: 500; color: var(--lime); }
+.log-del { background: none; border: none; color: var(--text3); cursor: pointer; width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.18s; font-size: 13px; }
+.log-del:hover { background: rgba(255,80,80,0.12); color: #ff5555; }
+.empty-state { text-align: center; padding: 44px 24px; color: var(--text3); }
+.empty-state .ei { font-size: 34px; margin-bottom: 12px; opacity: 0.35; }
+.empty-state p { font-size: 14px; }
+.week-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 24px; }
+.week-bars { display: flex; align-items: flex-end; gap: 8px; height: 80px; margin-top: 16px; }
+.wday { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wday-bar { width: 100%; background: var(--surface3); border-radius: 6px 6px 0 0; position: relative; overflow: hidden; }
+.wday-fill { position: absolute; bottom: 0; left: 0; right: 0; background: var(--lime); border-radius: 6px 6px 0 0; opacity: 0.45; transition: height 0.9s cubic-bezier(.4,0,.2,1); }
+.wday-fill.today { opacity: 1; }
+.wday-lbl { font-size: 10px; color: var(--text3); font-weight: 700; letter-spacing: 0.5px; }
+.wday-lbl.today { color: var(--lime); }
+
+/* LOG PAGE */
+.log-grid { display: grid; grid-template-columns: 1fr 400px; gap: 20px; align-items: start; }
+.add-card { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-xl); padding: 28px; position: sticky; top: 82px; }
+.add-card h2 { font-size: 18px; font-weight: 800; margin-bottom: 5px; }
+.add-card .sub { font-size: 13px; color: var(--text3); margin-bottom: 22px; }
+.tab-pills { display: flex; background: var(--surface2); border-radius: 10px; padding: 4px; gap: 4px; margin-bottom: 22px; }
+.tab-pill { flex: 1; background: none; border: none; cursor: pointer; font-family: 'Cabinet Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: var(--text3); padding: 8px 12px; border-radius: 7px; transition: all 0.18s; text-align: center; }
+.tab-pill.active { background: var(--surface3); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.inp { width: 100%; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font-family: 'Cabinet Grotesk', sans-serif; font-size: 14px; font-weight: 500; padding: 12px 16px; border-radius: var(--r); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+.inp:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(212,247,78,0.07); }
+.inp::placeholder { color: var(--text3); }
+.search-row { display: flex; gap: 8px; }
+.btn-go { background: var(--lime); color: #07080a; border: none; font-family: 'Cabinet Grotesk', sans-serif; font-size: 14px; font-weight: 800; padding: 12px 20px; border-radius: var(--r); cursor: pointer; transition: all 0.18s; white-space: nowrap; }
+.btn-go:hover { background: #c8f040; transform: translateY(-1px); }
+.btn-go:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.drop-zone { border: 2px dashed var(--border3); border-radius: var(--r-lg); padding: 38px 24px; text-align: center; cursor: pointer; position: relative; transition: all 0.2s; background: var(--surface2); }
+.drop-zone:hover, .drop-zone.over { border-color: var(--lime); background: var(--lime-dim); }
+.drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.drop-zone h3 { font-size: 15px; font-weight: 700; margin: 8px 0 4px; }
+.drop-zone p { font-size: 12px; color: var(--text3); }
+.prev-img { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--r); margin-top: 14px; display: none; }
+.prev-img.show { display: block; }
+.ai-load { display: none; align-items: center; gap: 10px; padding: 13px 16px; border-radius: var(--r); background: var(--lime-dim); border: 1px solid rgba(212,247,78,0.14); margin-top: 14px; font-size: 13px; color: var(--text2); }
+.ai-load.show { display: flex; }
+.spin { width: 14px; height: 14px; border: 2px solid rgba(212,247,78,0.2); border-top-color: var(--lime); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+.res-card { display: none; margin-top: 16px; background: var(--surface2); border: 1px solid rgba(212,247,78,0.2); border-radius: var(--r-lg); padding: 20px; animation: fadeUp 0.22s ease both; }
+.res-card.show { display: block; }
+.res-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.ai-chip { background: var(--lime); color: #07080a; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; padding: 3px 8px; border-radius: 4px; }
+.res-name { font-size: 15px; font-weight: 800; flex: 1; }
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.mchip { background: var(--surface3); border-radius: 8px; padding: 10px 13px; }
+.mchip-val { font-family: 'Instrument Mono', monospace; font-size: 19px; font-weight: 500; }
+.mchip-lbl { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); margin-top: 2px; }
+.res-note { font-size: 12px; color: var(--text3); margin-bottom: 14px; line-height: 1.55; padding: 10px 12px; background: var(--surface3); border-radius: 8px; }
+.btn-add { width: 100%; background: var(--lime); color: #07080a; border: none; font-family: 'Cabinet Grotesk', sans-serif; font-size: 15px; font-weight: 800; padding: 14px; border-radius: var(--r); cursor: pointer; transition: all 0.18s; }
+.btn-add:hover { background: #c8f040; }
+.log-col h3 { font-size: 10px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+.tot-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px 20px; display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; text-align: center; }
+.tot-val { font-family: 'Instrument Mono', monospace; font-size: 20px; font-weight: 500; }
+.tot-lbl { font-size: 10px; color: var(--text3); font-weight: 700; letter-spacing: 0.8px; margin-top: 2px; }
+
+/* GOALS PAGE */
+.goals-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.ai-gen-card { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-xl); padding: 28px 30px; grid-column: span 2; }
+.ai-gen-card h2 { font-size: 20px; font-weight: 900; margin-bottom: 5px; }
+.ai-gen-card .sub { font-size: 13px; color: var(--text3); margin-bottom: 24px; line-height: 1.5; }
+.gen-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.gen-form-row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.field label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.sel { width: 100%; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font-family: 'Cabinet Grotesk', sans-serif; font-size: 14px; font-weight: 500; padding: 11px 14px; border-radius: var(--r); outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23555a68' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; transition: border-color 0.2s; }
+.sel:focus { border-color: var(--lime); }
+.sel option { background: var(--surface2); }
+.num-inp { width: 100%; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font-family: 'Instrument Mono', monospace; font-size: 15px; padding: 11px 14px; border-radius: var(--r); outline: none; transition: border-color 0.2s; }
+.num-inp:focus { border-color: var(--lime); }
+.num-inp::placeholder { color: var(--text3); font-family: 'Cabinet Grotesk', sans-serif; font-size: 13px; }
+.bmr-preview { display: none; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.bmr-preview.show { display: flex; }
+.bmr-badge { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--text2); }
+.bmr-badge strong { color: var(--lime); font-family: 'Instrument Mono', monospace; }
+.btn-gen { background: linear-gradient(135deg, var(--lime) 0%, #aae800 100%); color: #07080a; border: none; font-family: 'Cabinet Grotesk', sans-serif; font-size: 15px; font-weight: 900; padding: 14px 30px; border-radius: var(--r); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all 0.2s; }
+.btn-gen:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(212,247,78,0.22); }
+.btn-gen:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+.gspin { width: 15px; height: 15px; border: 2px solid rgba(7,8,10,0.3); border-top-color: #07080a; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+.gspin.show { display: block; }
+.gen-breakdown { display: none; margin-top: 20px; background: var(--surface2); border: 1px solid rgba(212,247,78,0.15); border-radius: var(--r-lg); padding: 20px; }
+.gen-breakdown.show { display: block; }
+.gbd-title { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+.gbd-row { display: flex; align-items: flex-start; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 12px; }
+.gbd-row:last-child { border-bottom: none; }
+.gbd-key { color: var(--text2); white-space: nowrap; }
+.gbd-val { font-family: 'Instrument Mono', monospace; font-weight: 500; color: var(--text); text-align: right; font-size: 12px; }
+.goal-card { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-xl); padding: 24px; }
+.goal-card label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+.goal-inp-wrap { position: relative; }
+.goal-big { width: 100%; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font-family: 'Instrument Mono', monospace; font-size: 34px; font-weight: 500; padding: 16px 60px 16px 20px; border-radius: var(--r-lg); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+.goal-big:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(212,247,78,0.08); }
+.goal-unit { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text3); font-weight: 600; pointer-events: none; }
+.goal-card.full { grid-column: span 2; }
+.goal-card.full .goal-big { font-size: 42px; }
+.save-row { grid-column: span 2; display: flex; align-items: center; gap: 16px; padding-top: 4px; }
+.btn-save { background: var(--surface2); border: 1px solid var(--border3); color: var(--text); font-family: 'Cabinet Grotesk', sans-serif; font-size: 15px; font-weight: 700; padding: 13px 28px; border-radius: var(--r); cursor: pointer; transition: all 0.18s; }
+.btn-save:hover { border-color: var(--lime); color: var(--lime); }
+.saved-toast { font-size: 13px; color: var(--lime); opacity: 0; transition: opacity 0.4s; display: flex; align-items: center; gap: 6px; }
+.saved-toast.show { opacity: 1; }
+
+
+/* Mic button */
+.btn-mic {
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--text2);
+  width: 44px; height: 44px; border-radius: var(--r); cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+  transition: all 0.18s; position: relative;
+}
+.btn-mic:hover { border-color: var(--border3); color: var(--text); }
+.btn-mic.recording { background: rgba(255,80,80,0.12); border-color: #ff5555; color: #ff5555; animation: pulse-ring 1.2s ease infinite; }
+.btn-mic:disabled { opacity: 0.35; cursor: not-allowed; }
+@keyframes pulse-ring {
+  0%,100% { box-shadow: 0 0 0 0 rgba(255,85,85,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(255,85,85,0); }
+}
+.mic-hint { font-size: 11px; color: var(--text3); margin-top: 7px; min-height: 16px; transition: color 0.2s; }
+.mic-hint.active { color: #ff7777; }
+::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+@media (max-width: 800px) {
+  main { padding: 20px 16px 60px; } header { padding: 0 16px; }
+  .log-grid { grid-template-columns: 1fr; } .add-card { position: static; }
+  .goals-layout { grid-template-columns: 1fr; }
+  .ai-gen-card, .goal-card.full, .save-row { grid-column: 1; }
+  .gen-form { grid-template-columns: 1fr 1fr; } .gen-form-row2 { grid-template-columns: 1fr 1fr; }
+  .stat-row { grid-template-columns: 1fr 1fr; } .macro-bars { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div><div class="blob blob2"></div>
+
+<header>
+  <div class="logo"><div class="logo-icon">⚡</div>Macro<span>AI</span></div>
+  <nav>
+    <button class="nav-btn active" onclick="goTo('today')">Today</button>
+    <button class="nav-btn" onclick="goTo('log')">Log Food</button>
+    <button class="nav-btn" onclick="goTo('goals')">Goals</button>
+  </nav>
+  <div class="hdate" id="hdate"></div>
+</header>
+
+<main>
+
+<!-- TODAY -->
+<div class="page active" id="page-today">
+  <div class="today-hero">
+    <div class="hero-top">
+      <div class="hero-left">
+        <h1>Calories Today</h1>
+        <div class="cal-display"><span class="cal-num" id="t-cal">0</span><span class="cal-unit">kcal</span></div>
+        <div class="cal-sub">of <strong id="t-goal-disp">2000</strong> kcal goal &nbsp;·&nbsp; <span id="t-remain">2000 remaining</span></div>
+      </div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 114 114"><circle cx="57" cy="57" r="48" fill="none" stroke="rgba(212,247,78,0.1)" stroke-width="8"/><circle cx="57" cy="57" r="48" fill="none" stroke="#d4f74e" stroke-width="8" id="ring-c" stroke-dasharray="301.6" stroke-dashoffset="301.6" stroke-linecap="round" style="transition:stroke-dashoffset 0.85s cubic-bezier(.4,0,.2,1)"/></svg>
+        <div class="ring-center"><div class="ring-pct" id="ring-pct">0%</div><div class="ring-lbl">done</div></div>
+      </div>
+    </div>
+    <div class="macro-bars">
+      <div class="mbar"><div class="mbar-top"><span class="mbar-name" style="color:var(--protein)">Protein</span><span class="mbar-vals"><span id="tp">0</span>g / <span id="tpg">150</span>g</span></div><div class="mbar-track"><div class="mbar-fill" id="pb" style="background:var(--protein);width:0%"></div></div></div>
+      <div class="mbar"><div class="mbar-top"><span class="mbar-name" style="color:var(--carbs)">Carbs</span><span class="mbar-vals"><span id="tc">0</span>g / <span id="tcg">220</span>g</span></div><div class="mbar-track"><div class="mbar-fill" id="cb" style="background:var(--carbs);width:0%"></div></div></div>
+      <div class="mbar"><div class="mbar-top"><span class="mbar-name" style="color:var(--fat)">Fat</span><span class="mbar-vals"><span id="tf">0</span>g / <span id="tfg">65</span>g</span></div><div class="mbar-track"><div class="mbar-fill" id="fb" style="background:var(--fat);width:0%"></div></div></div>
+      <div class="mbar"><div class="mbar-top"><span class="mbar-name" style="color:var(--fiber)">Fiber</span><span class="mbar-vals"><span id="tfi">0</span>g / <span id="tfig">25</span>g</span></div><div class="mbar-track"><div class="mbar-fill" id="fib" style="background:var(--fiber);width:0%"></div></div></div>
+    </div>
+  </div>
+  <div class="stat-row">
+    <div class="stat-card"><div class="stat-dot" style="background:var(--protein)"></div><div class="stat-val" style="color:var(--protein)" id="sp">0g</div><div class="stat-label">Protein</div><div class="stat-sub" id="sps">0% of goal</div></div>
+    <div class="stat-card"><div class="stat-dot" style="background:var(--carbs)"></div><div class="stat-val" style="color:var(--carbs)" id="sc">0g</div><div class="stat-label">Carbs</div><div class="stat-sub" id="scs">0% of goal</div></div>
+    <div class="stat-card"><div class="stat-dot" style="background:var(--fat)"></div><div class="stat-val" style="color:var(--fat)" id="sf">0g</div><div class="stat-label">Fat</div><div class="stat-sub" id="sfs">0% of goal</div></div>
+    <div class="stat-card"><div class="stat-dot" style="background:var(--fiber)"></div><div class="stat-val" style="color:var(--fiber)" id="sfi">0g</div><div class="stat-label">Fiber</div><div class="stat-sub" id="sfis">0% of goal</div></div>
+  </div>
+  <div style="margin-bottom:20px">
+    <div class="sec-header"><div class="sec-title">Today's Meals</div><button class="link-btn" onclick="goTo('log')">+ Add Food</button></div>
+    <div class="log-items" id="today-items"><div class="empty-state"><div class="ei">🍽️</div><p>Nothing logged yet — tap Add Food!</p></div></div>
+  </div>
+  <div class="week-wrap">
+    <div class="sec-header" style="margin-bottom:0"><div class="sec-title">Weekly Calories</div><div style="font-family:'Instrument Mono',monospace;font-size:11px;color:var(--text3)">goal: <span id="wg-disp">2000</span></div></div>
+    <div class="week-bars" id="week-bars"></div>
+  </div>
+</div>
+
+<!-- LOG FOOD -->
+<div class="page" id="page-log">
+  <div class="log-grid">
+    <div class="add-card">
+      <h2>Log a Meal</h2>
+      <p class="sub">Type naturally or upload a photo — AI handles every ingredient and portion</p>
+      <div class="tab-pills">
+        <button class="tab-pill active" onclick="setMode('search')">🔍 Search</button>
+        <button class="tab-pill" onclick="setMode('photo')">📷 Photo</button>
+      </div>
+      <div id="mode-search">
+        <div class="search-row">
+          <input class="inp" id="food-inp" placeholder="e.g. one bowl of oatmeal with banana..."/>
+          <button class="btn-go" id="go-btn" onclick="doSearch()">Analyze</button>
+        </div>
+        <p style="font-size:11px;color:var(--text3);margin-top:8px">Try: "a plate of chicken rice and broccoli" · "two eggs scrambled on toast" · "large Chipotle burrito bowl"</p>
+      </div>
+      <div id="mode-photo" style="display:none">
+        <div class="drop-zone" id="dz">
+          <input type="file" accept="image/*" id="file-inp" onchange="doPhoto(event)"/>
+          <div style="font-size:34px;margin-bottom:8px">📸</div>
+          <h3>Drop your meal photo here</h3>
+          <p>AI identifies every item on the plate and estimates portions by visual size</p>
+        </div>
+        <img class="prev-img" id="prev-img"/>
+      </div>
+      <div class="ai-load" id="ai-load"><div class="spin"></div><span id="load-msg">AI is analyzing...</span></div>
+      <div class="res-card" id="res-card">
+        <div class="res-head"><span class="ai-chip">AI DETECTED</span><span class="res-name" id="r-name">—</span></div>
+        <div class="mgrid">
+          <div class="mchip"><div class="mchip-val" style="color:var(--lime)" id="r-cal">—</div><div class="mchip-lbl">Calories</div></div>
+          <div class="mchip"><div class="mchip-val" style="color:var(--protein)" id="r-p">—</div><div class="mchip-lbl">Protein</div></div>
+          <div class="mchip"><div class="mchip-val" style="color:var(--carbs)" id="r-c">—</div><div class="mchip-lbl">Carbs</div></div>
+          <div class="mchip"><div class="mchip-val" style="color:var(--fat)" id="r-f">—</div><div class="mchip-lbl">Fat</div></div>
+        </div>
+        <div class="res-note" id="r-note"></div>
+        <button class="btn-add" id="btn-add" onclick="addLog()">+ Add to Today's Log</button>
+      </div>
+    </div>
+    <div class="log-col">
+      <div class="tot-bar">
+        <div><div class="tot-val" style="color:var(--lime)" id="tot-cal">0</div><div class="tot-lbl">kcal</div></div>
+        <div><div class="tot-val" style="color:var(--protein)" id="tot-p">0g</div><div class="tot-lbl">protein</div></div>
+        <div><div class="tot-val" style="color:var(--carbs)" id="tot-c">0g</div><div class="tot-lbl">carbs</div></div>
+        <div><div class="tot-val" style="color:var(--fat)" id="tot-f">0g</div><div class="tot-lbl">fat</div></div>
+      </div>
+      <h3>Today's Log</h3>
+      <div class="log-items" id="log-items"><div class="empty-state"><div class="ei">📋</div><p>Nothing logged yet</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- GOALS -->
+<div class="page" id="page-goals">
+  <div class="goals-layout">
+    <div class="ai-gen-card">
+      <h2>✦ AI Macro Generator</h2>
+      <p class="sub">Uses Mifflin-St Jeor BMR (or Katch-McArdle if body fat is provided) + TDEE multipliers + goal-specific adjustments, with special calculations for teens under 18</p>
+
+      <div class="gen-form">
+        <div class="field"><label>Fitness Goal</label>
+          <select class="sel" id="g-goal">
+            <option value="muscle_lean">🏋️ Lean Bulk (muscle + minimal fat)</option>
+            <option value="muscle_aggressive">💪 Aggressive Bulk</option>
+            <option value="cut_moderate">🔥 Moderate Cut</option>
+            <option value="cut_aggressive">⚡ Aggressive Cut</option>
+            <option value="recomp">⚖️ Body Recomposition</option>
+            <option value="maintain">🎯 Maintain Weight</option>
+            <option value="performance">🏃 Athletic Performance</option>
+            <option value="endurance">🚴 Endurance / Cardio Focus</option>
+          </select>
+        </div>
+        <div class="field"><label>Biological Sex</label>
+          <select class="sel" id="g-sex">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="field"><label>Activity Level</label>
+          <select class="sel" id="g-act">
+            <option value="1.2">Sedentary (desk job, no gym)</option>
+            <option value="1.375">Light (1–2x/week)</option>
+            <option value="1.55" selected>Moderate (3–4x/week)</option>
+            <option value="1.725">Active (5–6x/week)</option>
+            <option value="1.9">Athlete / 2x daily</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="gen-form-row2">
+        <div class="field"><label>Age <span style="color:var(--lime);font-size:9px">★</span></label><input class="num-inp" type="number" id="g-age" placeholder="e.g. 16" min="10" max="99"/></div>
+        <div class="field"><label>Height (cm) <span style="color:var(--lime);font-size:9px">★</span></label><input class="num-inp" type="number" id="g-height" placeholder="e.g. 170" min="100" max="250"/></div>
+        <div class="field"><label>Weight (lbs) <span style="color:var(--lime);font-size:9px">★</span></label><input class="num-inp" type="number" id="g-weight" placeholder="e.g. 145" min="50" max="600"/></div>
+        <div class="field"><label>Body Fat % <span style="color:var(--text3);font-size:9px">(optional)</span></label><input class="num-inp" type="number" id="g-bf" placeholder="e.g. 18" min="3" max="60"/></div>
+      </div>
+
+      <div class="bmr-preview" id="bmr-prev">
+        <div class="bmr-badge">BMR: <strong id="prev-bmr">—</strong> kcal</div>
+        <div class="bmr-badge">TDEE: <strong id="prev-tdee">—</strong> kcal</div>
+        <div class="bmr-badge">Target: <strong id="prev-target">—</strong> kcal</div>
+      </div>
+
+      <button class="btn-gen" id="gen-btn" onclick="generateGoals()">
+        Generate My Macros <div class="gspin" id="gspin"></div>
+      </button>
+
+      <div class="gen-breakdown" id="gen-bd">
+        <div class="gbd-title">Calculation Breakdown</div>
+        <div id="gbd-rows"></div>
+      </div>
+    </div>
+
+    <div class="goal-card full"><label>Daily Calories</label><div class="goal-inp-wrap"><input class="goal-big" type="number" id="goal-cal" value="2000"/><span class="goal-unit">kcal</span></div></div>
+    <div class="goal-card"><label>Protein</label><div class="goal-inp-wrap"><input class="goal-big" type="number" id="goal-p" value="150"/><span class="goal-unit">g</span></div></div>
+    <div class="goal-card"><label>Carbohydrates</label><div class="goal-inp-wrap"><input class="goal-big" type="number" id="goal-c" value="220"/><span class="goal-unit">g</span></div></div>
+    <div class="goal-card"><label>Fat</label><div class="goal-inp-wrap"><input class="goal-big" type="number" id="goal-f" value="65"/><span class="goal-unit">g</span></div></div>
+    <div class="goal-card"><label>Fiber</label><div class="goal-inp-wrap"><input class="goal-big" type="number" id="goal-fiber" value="25"/><span class="goal-unit">g</span></div></div>
+
+    <div class="save-row">
+      <button class="btn-save" onclick="saveGoals()">Save Goals</button>
+      <div class="saved-toast" id="saved-t">✓ Goals saved!</div>
+    </div>
+  </div>
+</div>
+
+</main>
+<script>
+const API='https://api.anthropic.com/v1/messages', MDL='claude-sonnet-4-20250514';
+const ICONS=['🍗','🥗','🥩','🍳','🥑','🌮','🍜','🥙','🍱','🥦','🍎','🥛','🧆','🍚','🥝','🍔','🫙','🥐','🍕','🫕'];
+let S={goals:{cal:2000,p:150,c:220,f:65,fiber:25},log:[],pending:null};
+
+function load(){try{const d=JSON.parse(localStorage.getItem('macroai_v3')||'{}');if(d.goals)S.goals=d.goals;const t=new Date().toDateString();S.log=(d.log||[]).filter(x=>x.date===t);}catch(e){}}
+function save(){try{const t=new Date().toDateString();const d=JSON.parse(localStorage.getItem('macroai_v3')||'{}');const old=(d.log||[]).filter(x=>x.date!==t);const wmap=d.wmap||{};wmap[t]=totals().cal;localStorage.setItem('macroai_v3',JSON.stringify({goals:S.goals,log:[...old,...S.log],wmap}));}catch(e){}}
+function totals(){return S.log.reduce((a,x)=>({cal:a.cal+x.m.cal,p:a.p+x.m.p,c:a.c+x.m.c,f:a.f+x.m.f,fiber:a.fiber+(x.m.fiber||0)}),{cal:0,p:0,c:0,f:0,fiber:0});}
+function pct(v,g){return Math.min(100,Math.round(v/g*100));}
+
+function renderToday(){
+  document.getElementById('hdate').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).toUpperCase();
+  const t=totals(),g=S.goals;
+  document.getElementById('t-cal').textContent=Math.round(t.cal);
+  document.getElementById('t-goal-disp').textContent=g.cal;
+  document.getElementById('t-remain').textContent=Math.max(0,g.cal-Math.round(t.cal))+' remaining';
+  const p=pct(t.cal,g.cal);
+  document.getElementById('ring-pct').textContent=p+'%';
+  document.getElementById('ring-c').style.strokeDashoffset=301.6-(p/100)*301.6;
+  [['tp','pb',t.p,g.p,'tpg'],['tc','cb',t.c,g.c,'tcg'],['tf','fb',t.f,g.f,'tfg'],['tfi','fib',t.fiber,g.fiber,'tfig']].forEach(([id,bar,v,goal,gid])=>{document.getElementById(id).textContent=Math.round(v);document.getElementById(gid).textContent=goal;document.getElementById(bar).style.width=pct(v,goal)+'%';});
+  [['sp','p'],['sc','c'],['sf','f'],['sfi','fiber']].forEach(([sid,key])=>{const v=t[key]||0,goal=S.goals[key];document.getElementById(sid).textContent=Math.round(v)+'g';document.getElementById(sid+'s').textContent=pct(v,goal)+'% of goal';});
+  renderItems('today-items',false); renderWeek();
+  document.getElementById('wg-disp').textContent=S.goals.cal;
+}
+function renderLogPage(){const t=totals();document.getElementById('tot-cal').textContent=Math.round(t.cal);document.getElementById('tot-p').textContent=Math.round(t.p)+'g';document.getElementById('tot-c').textContent=Math.round(t.c)+'g';document.getElementById('tot-f').textContent=Math.round(t.f)+'g';renderItems('log-items',true);}
+function renderItems(id,del){const el=document.getElementById(id);if(!S.log.length){el.innerHTML=`<div class="empty-state"><div class="ei">${del?'📋':'🍽️'}</div><p>${del?'Nothing logged yet':'Nothing logged yet — tap Add Food!'}</p></div>`;return;}el.innerHTML=S.log.map((item,i)=>`<div class="log-item"><div class="log-item-icon">${ICONS[i%ICONS.length]}</div><div class="log-item-info"><div class="log-item-name">${item.name}</div><div class="log-item-macros">${item.m.p}g pro · ${item.m.c}g carb · ${item.m.f}g fat · ${item.m.fiber||0}g fiber</div></div><div class="log-item-right"><span class="log-item-cal">${item.m.cal}</span>${del?`<button class="log-del" onclick="delItem(${i})">✕</button>`:''}</div></div>`).join('');}
+function renderGoalsPage(){['cal','p','c','f','fiber'].forEach(k=>{document.getElementById('goal-'+k).value=S.goals[k];});}
+function renderWeek(){const days=['S','M','T','W','T','F','S'],today=new Date();const d=JSON.parse(localStorage.getItem('macroai_v3')||'{}'),wmap=d.wmap||{};wmap[today.toDateString()]=totals().cal;const maxV=Math.max(S.goals.cal*1.25,...Object.values(wmap),400);const el=document.getElementById('week-bars');el.innerHTML='';for(let i=6;i>=0;i--){const dt=new Date(today);dt.setDate(today.getDate()-i);const key=dt.toDateString(),val=wmap[key]||0;const h=Math.max(3,Math.round((val/maxV)*68)),isT=i===0;el.innerHTML+=`<div class="wday"><div class="wday-bar" style="height:68px" title="${Math.round(val)} kcal"><div class="wday-fill${isT?' today':''}" style="height:${h}px"></div></div><div class="wday-lbl${isT?' today':''}">${days[dt.getDay()]}</div></div>`;}}
+function delItem(i){S.log.splice(i,1);save();renderToday();renderLogPage();}
+
+function goTo(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelector(`[onclick="goTo('${p}')"]`).classList.add('active');if(p==='today')renderToday();if(p==='log')renderLogPage();if(p==='goals')renderGoalsPage();}
+function setMode(m){document.querySelectorAll('.tab-pill').forEach(x=>x.classList.remove('active'));document.querySelector(`[onclick="setMode('${m}')"]`).classList.add('active');document.getElementById('mode-search').style.display=m==='search'?'':'none';document.getElementById('mode-photo').style.display=m==='photo'?'':'none';document.getElementById('res-card').classList.remove('show');document.getElementById('ai-load').classList.remove('show');S.pending=null;}
+
+/* Food Analysis */
+const FOOD_SYS=`You are an expert registered dietitian and food scientist with complete knowledge of every food on Earth — every cuisine (American, Chinese, Indian, Mexican, Japanese, Italian, Middle Eastern, African, Korean, Thai, Greek, Ethiopian, Peruvian, etc.), every restaurant chain (McDonald's, Chipotle, Chick-fil-A, Subway, Starbucks, Domino's, etc.), every packaged food brand, every cultural dish, every cooking style, and every ingredient. You have memorized USDA FoodData Central, USDA National Nutrient Database, UK Biobank, NIH nutritional data, and major restaurant nutritional disclosures.
+
+You know the exact macros of:
+- Every fast food and chain restaurant item with their actual disclosed values
+- Every cultural and ethnic dish worldwide with traditional recipes
+- Every raw ingredient, spice, sauce, and condiment
+- Every packaged/branded food item
+- Every cooking method and how it affects macros
+- Any combination, modification, or custom meal
+
+PORTION ESTIMATION — use these reference sizes when portions are vague:
+• "one bowl" = 350–450ml (standard cereal/soup bowl, ~300–500g of food)
+• "a plate" = full dinner plate = 600–900g total food
+• "one cup" = 240ml / 8oz
+• "a handful" = 30g nuts/seeds, 80g chips/snacks, 150g berries/grapes
+• "one slice" bread = 30–35g, pizza = 110–130g, cake = 90–120g
+• "one glass" = 250ml, "a mug" = 300ml, "a bottle" = 500ml
+• "one piece" fruit: apple 182g, banana 118g, orange 131g, pear 166g
+• "one scoop" ice cream = 66g, protein powder = 30g
+• Restaurant/fast food portions are 40–60% larger than home-cooked
+• "Large" restaurant item = 1.4× regular size
+
+COMPLETENESS RULES — follow strictly:
+1. PHOTOS: Identify EVERY component — main protein, every starch/carb, every vegetable, all sauces/dressings, cooking oils absorbed, garnishes, condiments, drinks, sides. Nothing gets skipped.
+2. MIXED DISHES: Decompose fully (e.g. biryani = basmati rice + meat/protein + ghee + spices + fried onions + yogurt; pad thai = rice noodles + protein + eggs + bean sprouts + peanuts + tamarind sauce + oil)
+3. COOKING FAT: deep fried +10g fat/100g, pan fried +5g, sauteed +3g, baked/grilled/steamed +0g
+4. SAUCES/DRESSINGS: Caesar dressing 78 cal/tbsp, ranch 73/tbsp, soy sauce negligible calories but add sodium, teriyaki sauce 15 cal/tbsp
+5. RESTAURANT MEALS: always use the upper realistic estimate
+6. If you're unsure about a food, still provide your best estimate — never refuse
+
+Respond ONLY with valid JSON (no markdown, no extra text):
+{"name":"Food name with portion","calories":000,"protein":00,"carbs":00,"fat":00,"fiber":0,"components":[{"item":"component name","amount":"portion","cal":0,"protein":0,"carbs":0,"fat":0}],"note":"brief overall note"}
+All top-level numbers must be integers. Components array shows every ingredient breakdown.`;
+
+async function callAI(prompt,img){
+  const content=img?[{type:'image',source:{type:'base64',media_type:img.type,data:img.data}},{type:'text',text:prompt}]:[{type:'text',text:prompt}];
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MDL,max_tokens:900,system:FOOD_SYS,messages:[{role:'user',content}]})});
+  const d=await r.json();
+  return JSON.parse(d.content.map(x=>x.text||'').join('').replace(/```json|```/g,'').trim());
+}
+function setLoad(on,msg='AI is analyzing...'){document.getElementById('go-btn').disabled=on;document.getElementById('load-msg').textContent=msg;document.getElementById('ai-load').classList.toggle('show',on);if(on)document.getElementById('res-card').classList.remove('show');}
+
+async function doSearch(){
+  const q=document.getElementById('food-inp').value.trim();if(!q)return;
+  setLoad(true,'AI is calculating macros...');
+  try{const res=await callAI(`Analyze this food/meal: "${q}"\n\nBreak it into every individual ingredient in the components array with each one's portion and macros. If the portion is vague ("one bowl", "a plate", etc.), use standard reference sizes from your instructions. You know every food on Earth including every cuisine, brand, restaurant, and cultural dish.`);showResult(res);}
+  catch(e){alert('Analysis failed - check your connection and try again.');}
+  setLoad(false);
+}
+document.getElementById('food-inp').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+
+async function doPhoto(e){
+  const file=e.target.files[0];if(!file)return;
+  const prev=document.getElementById('prev-img'),reader=new FileReader();
+  reader.onload=async ev=>{
+    prev.src=ev.target.result;prev.classList.add('show');
+    setLoad(true,'AI is scanning every item on your plate...');
+    try{const res=await callAI(`Analyze this meal photo completely. List every ingredient in the components array.\n\n1. Identify EVERY item: main protein, all starches, every vegetable, sauces, cooking oils, garnishes, condiments, drinks, sides\n2. Estimate each portion based on the plate/bowl/container size visible\n3. Give each component its own entry in the components array with individual macros\n4. Sum everything for the top-level totals\n\nBe exhaustive - include items under sauce or partially hidden. You know every food on Earth.`,{type:file.type,data:ev.target.result.split(',')[1]});showResult(res);}
+    catch(err){alert('Photo analysis failed - try again.');}
+    setLoad(false);
+  };
+  reader.readAsDataURL(file);
+}
+function showResult(r){
+  S.pending=r;
+  document.getElementById('r-name').textContent=r.name;
+  document.getElementById('r-cal').textContent=r.calories+' kcal';
+  document.getElementById('r-p').textContent=r.protein+'g';
+  document.getElementById('r-c').textContent=r.carbs+'g';
+  document.getElementById('r-f').textContent=r.fat+'g';
+  const noteEl=document.getElementById('r-note');
+  if(r.components&&r.components.length){
+    const rows=r.components.map(c=>`<tr>
+      <td style="padding:5px 8px;color:var(--text2);font-size:12px">${c.item}</td>
+      <td style="padding:5px 8px;color:var(--text3);font-size:11px;font-family:'Instrument Mono',monospace">${c.amount}</td>
+      <td style="padding:5px 8px;text-align:right;font-family:'Instrument Mono',monospace;font-size:12px;color:var(--lime)">${c.cal}</td>
+      <td style="padding:5px 8px;text-align:right;font-family:'Instrument Mono',monospace;font-size:11px;color:var(--protein)">${c.protein}p</td>
+      <td style="padding:5px 8px;text-align:right;font-family:'Instrument Mono',monospace;font-size:11px;color:var(--carbs)">${c.carbs}c</td>
+      <td style="padding:5px 8px;text-align:right;font-family:'Instrument Mono',monospace;font-size:11px;color:var(--fat)">${c.fat}f</td>
+    </tr>`).join('');
+    noteEl.innerHTML=`<div style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Ingredient Breakdown</div><table style="width:100%;border-collapse:collapse">${rows}</table>${r.note?`<div style="margin-top:8px;font-size:11px;color:var(--text3)">${r.note}</div>`:''}`;
+  } else {
+    noteEl.textContent=r.note||'';
+  }
+  document.getElementById('res-card').classList.add('show');
+}
+function addLog(){if(!S.pending)return;const r=S.pending;S.log.push({name:r.name,date:new Date().toDateString(),m:{cal:r.calories,p:r.protein,c:r.carbs,f:r.fat,fiber:r.fiber||0}});save();renderLogPage();document.getElementById('res-card').classList.remove('show');document.getElementById('food-inp').value='';const b=document.getElementById('btn-add');b.textContent='✓ Added!';b.style.background='#1e3205';setTimeout(()=>{b.textContent='+ Add to Today\'s Log';b.style.background='';},1400);S.pending=null;}
+
+/* Goals — live BMR preview */
+function calcLiveBMR(){
+  const age=parseInt(document.getElementById('g-age').value)||0;
+  const h=parseInt(document.getElementById('g-height').value)||0;
+  const w=parseFloat(document.getElementById('g-weight').value)||0;
+  const act=parseFloat(document.getElementById('g-act').value)||1.55;
+  const sex=document.getElementById('g-sex').value;
+  const bf=parseFloat(document.getElementById('g-bf').value)||0;
+  if(!age||!h||!w)return null;
+  const wkg=w*0.453592;
+  let bmr;
+  if(bf>0){const lbm=wkg*(1-bf/100);bmr=370+21.6*lbm;}
+  else{bmr=sex==='male'?10*wkg+6.25*h-5*age+5:10*wkg+6.25*h-5*age-161;}
+  const tdee=Math.round(bmr*act);
+  const surplus={muscle_lean:200,muscle_aggressive:400,cut_moderate:-400,cut_aggressive:-650,recomp:0,maintain:0,performance:200,endurance:100}[document.getElementById('g-goal').value]||0;
+  return{bmr:Math.round(bmr),tdee,target:tdee+surplus};
+}
+['g-age','g-height','g-weight','g-act','g-sex','g-bf','g-goal'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',updatePreview);});
+function updatePreview(){const r=calcLiveBMR();if(!r){document.getElementById('bmr-prev').classList.remove('show');return;}document.getElementById('prev-bmr').textContent=r.bmr;document.getElementById('prev-tdee').textContent=r.tdee;document.getElementById('prev-target').textContent=r.target;document.getElementById('bmr-prev').classList.add('show');}
+
+async function generateGoals(){
+  const age=document.getElementById('g-age').value||'16';
+  const height=document.getElementById('g-height').value||'170';
+  const weight=document.getElementById('g-weight').value||'145';
+  const bf=document.getElementById('g-bf').value||'';
+  const sex=document.getElementById('g-sex').value;
+  const act=document.getElementById('g-act').value;
+  const goal=document.getElementById('g-goal').value;
+  const btn=document.getElementById('gen-btn');btn.disabled=true;document.getElementById('gspin').classList.add('show');
+  const actLabels={'1.2':'sedentary (TDEE ×1.2)','1.375':'lightly active (TDEE ×1.375)','1.55':'moderately active (TDEE ×1.55)','1.725':'very active (TDEE ×1.725)','1.9':'athlete/2x daily (TDEE ×1.9)'};
+  const goalLabels={muscle_lean:'lean bulk (+200 kcal surplus, prioritize muscle growth)',muscle_aggressive:'aggressive bulk (+400 kcal surplus)',cut_moderate:'moderate cut (−400 kcal deficit, preserve muscle)',cut_aggressive:'aggressive cut (−650 kcal deficit)',recomp:'body recomposition (maintenance calories, very high protein)',maintain:'weight maintenance (TDEE calories)',performance:'athletic performance (+150–200 kcal, carb-focused)',endurance:'endurance/cardio (+100 kcal, high carb, moderate protein)'};
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MDL,max_tokens:1200,
+      system:`You are an elite certified sports dietitian (RD, CSSD) and exercise physiologist. Calculate precise evidence-based daily macro targets.
+
+FORMULAS TO USE:
+- If body fat % provided: Katch-McArdle BMR = 370 + (21.6 × lean body mass in kg)
+- If no body fat: Mifflin-St Jeor BMR:
+  • Male: (10 × weight_kg) + (6.25 × height_cm) − (5 × age) + 5
+  • Female: (10 × weight_kg) + (6.25 × height_cm) − (5 × age) − 161
+- TDEE = BMR × activity multiplier
+- Target calories = TDEE ± goal adjustment
+
+PROTEIN TARGETS (g per kg bodyweight):
+- Lean bulk: 1.8–2.2g/kg
+- Aggressive bulk: 1.6–2.0g/kg
+- Moderate cut: 2.0–2.4g/kg (high protein preserves muscle in deficit)
+- Aggressive cut: 2.2–2.6g/kg
+- Recomp: 2.2–2.6g/kg
+- Maintenance: 1.4–1.8g/kg
+- Performance: 1.6–2.0g/kg
+- Endurance: 1.2–1.6g/kg
+
+FAT: 25–32% of total calories
+CARBS: remaining calories after protein and fat calories are set
+
+TEEN-SPECIFIC RULES (age under 18):
+- Never set calories below 1800 kcal for males, 1600 kcal for females
+- Teens aged 13–17 have 15–20% higher protein needs per kg than adults due to growth
+- For teens doing aggressive cuts, limit deficit to −300 kcal max to protect growth
+- Teens need ~38g fiber/day (males) or ~26g (females) per DRI
+- Add a note about growth and development if the person is a teen
+
+FIBER = max(25, age_in_years + 10) for males under 18, max(21, age_in_years + 8) for females under 18, 28–38g for adults
+
+Respond ONLY with valid JSON (no markdown):
+{"calories":0000,"protein":000,"carbs":000,"fat":00,"fiber":00,"bmr":0000,"tdee":0000,"surplus_deficit":0,"formula_used":"Mifflin-St Jeor or Katch-McArdle","protein_per_kg":"X.Xg","fat_pct":00,"carb_cal":0000,"methodology":"step-by-step calculation showing all the math","notes":"important personalized advice for this specific person"}`,
+      messages:[{role:'user',content:`Calculate macros for:
+- Sex: ${sex}, Age: ${age}, Height: ${height}cm, Weight: ${weight}lbs (${(parseFloat(weight)*0.453592).toFixed(1)}kg)
+${bf?`- Body Fat: ${bf}% → LBM = ${((parseFloat(weight)*0.453592)*(1-parseFloat(bf)/100)).toFixed(1)}kg → use Katch-McArdle`:'- Body Fat: not provided → use Mifflin-St Jeor'}
+- Activity: ${actLabels[act]||act}
+- Goal: ${goalLabels[goal]||goal}
+- Is teen: ${parseInt(age)<18?'YES — apply teen-specific rules':'No'}
+
+Show all math steps in the methodology field.`}]})});
+    const d=await r.json();
+    const res=JSON.parse(d.content.map(x=>x.text||'').join('').replace(/```json|```/g,'').trim());
+    document.getElementById('goal-cal').value=res.calories;
+    document.getElementById('goal-p').value=res.protein;
+    document.getElementById('goal-c').value=res.carbs;
+    document.getElementById('goal-f').value=res.fat;
+    document.getElementById('goal-fiber').value=res.fiber;
+    const rows=[
+      ['Formula','<span style="color:var(--lime)">'+res.formula_used+'</span>'],
+      ['BMR',res.bmr+' kcal/day'],
+      ['TDEE (BMR × '+act+')',res.tdee+' kcal/day'],
+      ['Goal adjustment',(res.surplus_deficit>=0?'+':'')+res.surplus_deficit+' kcal'],
+      ['Target calories','<span style="color:var(--lime)">'+res.calories+' kcal/day</span>'],
+      ['Protein','<span style="color:var(--protein)">'+res.protein+'g ('+res.protein_per_kg+'/kg)</span>'],
+      ['Fat','<span style="color:var(--fat)">'+res.fat+'g ('+res.fat_pct+'% of calories)</span>'],
+      ['Carbs','<span style="color:var(--carbs)">'+res.carbs+'g (remaining calories)</span>'],
+      ['Fiber','<span style="color:var(--fiber)">'+res.fiber+'g/day</span>'],
+      ['Math steps',res.methodology],
+      ['Notes',res.notes||'—']
+    ];
+    document.getElementById('gbd-rows').innerHTML=rows.map(([k,v])=>`<div class="gbd-row"><span class="gbd-key">${k}</span><span class="gbd-val">${v}</span></div>`).join('');
+    document.getElementById('gen-bd').classList.add('show');
+  }catch(e){alert('Generation failed — try again.');}
+  btn.disabled=false;document.getElementById('gspin').classList.remove('show');
+}
+
+function saveGoals(){S.goals={cal:parseInt(document.getElementById('goal-cal').value)||2000,p:parseInt(document.getElementById('goal-p').value)||150,c:parseInt(document.getElementById('goal-c').value)||220,f:parseInt(document.getElementById('goal-f').value)||65,fiber:parseInt(document.getElementById('goal-fiber').value)||25};save();const t=document.getElementById('saved-t');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* Drag/drop */
+const dz=document.getElementById('dz');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))doPhoto({target:{files:e.dataTransfer.files}});});
+
+
+/* ── Speech to Text ── */
+let recognition = null;
+let isRecording = false;
+
+function initSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return null;
+  const r = new SpeechRecognition();
+  r.continuous = false;
+  r.interimResults = true;
+  r.lang = 'en-US';
+  r.maxAlternatives = 1;
+
+  r.onstart = () => {
+    isRecording = true;
+    const btn = document.getElementById('mic-btn');
+    const hint = document.getElementById('mic-hint');
+    btn.classList.add('recording');
+    btn.textContent = '⏹';
+    hint.textContent = 'Listening... speak your meal';
+    hint.classList.add('active');
+  };
+
+  r.onresult = (e) => {
+    const inp = document.getElementById('food-inp');
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    inp.value = final || interim;
+    if (final) {
+      stopMic();
+      setTimeout(() => doSearch(), 300);
+    }
+  };
+
+  r.onerror = (e) => {
+    stopMic();
+    const msgs = { 'not-allowed': 'Microphone access denied — please allow mic in browser settings', 'no-speech': 'No speech detected — try again', 'network': 'Network error' };
+    document.getElementById('mic-hint').textContent = msgs[e.error] || 'Error: ' + e.error;
+  };
+
+  r.onend = () => { if (isRecording) stopMic(); };
+  return r;
+}
+
+function toggleMic() {
+  if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+    document.getElementById('mic-hint').textContent = 'Speech recognition not supported in this browser — try Chrome';
+    return;
+  }
+  if (isRecording) { stopMic(); return; }
+  if (!recognition) recognition = initSpeech();
+  try { recognition.start(); } catch(e) { recognition = initSpeech(); recognition.start(); }
+}
+
+function stopMic() {
+  isRecording = false;
+  if (recognition) try { recognition.stop(); } catch(e) {}
+  const btn = document.getElementById('mic-btn');
+  const hint = document.getElementById('mic-hint');
+  if (btn) { btn.classList.remove('recording'); btn.textContent = '🎤'; }
+  if (hint) { hint.classList.remove('active'); hint.textContent = 'Tap 🎤 and say what you ate'; }
+}
+
+load();renderToday();
+</script>
+</body>
+</html>
